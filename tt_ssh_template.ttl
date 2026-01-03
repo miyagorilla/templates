@@ -1,0 +1,63 @@
+; =================================================================
+; Tera Term Macro: SSH Connection Template
+; =================================================================
+
+; --- 1. Configuration ---
+HOST_NAME    = '192.168.1.100'
+USER_NAME    = 'admin'
+PASS_FILE    = 'C:\macro\pass.dat'
+LOG_BASE_DIR = 'C:\logs\ssh'
+TIMEOUT_VAL  = 10
+
+; --- 2. Environment Setup ---
+foldercreate LOG_BASE_DIR
+
+; --- 3. Authentication & Connection ---
+getpassword PASS_FILE USER_NAME PASSWORD
+
+; Construct SSH connection string
+COMMAND = HOST_NAME
+strconcat COMMAND ':22 /ssh /2 /auth=password /user='
+strconcat COMMAND USER_NAME
+strconcat COMMAND ' /passwd='
+strconcat COMMAND PASSWORD
+
+connect COMMAND
+
+if result <> 2 then
+    messagebox 'SSH connection failed. Check Network/Credentials.' 'Fatal Error'
+    end
+endif
+
+; --- 4. Dynamic Log Setup ---
+inputbox 'Enter log label (e.g., App_Debug):' 'Session Label'
+LOG_LABEL = inputstr
+gettimestamp LOG_TS
+LOG_FILENAME = LOG_TS
+if LOG_LABEL <> '' then
+    strconcat LOG_FILENAME '_'
+    strconcat LOG_FILENAME LOG_LABEL
+endif
+strconcat LOG_FILENAME '.log'
+
+LOG_FULLPATH = LOG_BASE_DIR
+strconcat LOG_FULLPATH '\'
+strconcat LOG_FULLPATH LOG_FILENAME
+
+logopen LOG_FULLPATH 0 1
+
+; --- 5. Command Execution ---
+timeout = TIMEOUT_VAL
+wait '$' '#' '>'
+if result = 0 then
+    messagebox 'SSH prompt not found (Timeout).' 'Error'
+    end
+endif
+
+sendln 'dmesg | tail -n 20'
+wait '$' '#' '>'
+
+; --- 6. Cleanup ---
+logclose
+messagebox 'SSH log saved to:'#13#10 LOG_FULLPATH 'Done'
+end

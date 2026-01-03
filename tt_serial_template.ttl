@@ -1,0 +1,59 @@
+; =================================================================
+; Tera Term Macro: Serial Connection Template
+; =================================================================
+
+; --- 1. Configuration ---
+COM_PORT     = '3'           ; COM Port Number
+BAUD_RATE    = '115200'      ; Communication Speed
+LOG_BASE_DIR = 'C:\logs\serial'
+
+; --- 2. Environment Setup ---
+foldercreate LOG_BASE_DIR
+
+; --- 3. Connection Execution ---
+; Construct serial connection string
+COMMAND = '/C='
+strconcat COMMAND COM_PORT
+strconcat COMMAND ' /BAUD='
+strconcat COMMAND BAUD_RATE
+
+connect COMMAND
+
+if result <> 2 then
+    messagebox 'Serial connection failed. Check COM port and cable.' 'Fatal Error'
+    end
+endif
+
+; --- 4. Dynamic Log Setup ---
+inputbox 'Enter log label (e.g., Boot_Test):' 'Session Label'
+LOG_LABEL = inputstr
+gettimestamp LOG_TS
+LOG_FILENAME = LOG_TS
+if LOG_LABEL <> '' then
+    strconcat LOG_FILENAME '_'
+    strconcat LOG_FILENAME LOG_LABEL
+endif
+strconcat LOG_FILENAME '.log'
+
+LOG_FULLPATH = LOG_BASE_DIR
+strconcat LOG_FULLPATH '\'
+strconcat LOG_FULLPATH LOG_FILENAME
+
+logopen LOG_FULLPATH 0 1
+
+; --- 5. Command Execution ---
+; Send Enter to wake up the prompt
+sendln ''
+wait '$' '#' '>'
+if result = 0 then
+    messagebox 'Target prompt not detected.' 'Error'
+    end
+endif
+
+sendln 'help'
+wait '$' '#' '>'
+
+; --- 6. Cleanup ---
+logclose
+messagebox 'Serial log saved to:'#13#10 LOG_FULLPATH 'Done'
+end
